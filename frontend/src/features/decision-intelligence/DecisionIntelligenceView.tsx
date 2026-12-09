@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { api } from '../api';
-import { Badge, Button, ErrorState, LoadingState } from '../components/UI';
+import React, { useEffect, useMemo, useState } from 'react';
+import { api } from '../../services/api';
+import { parseNarrativeLines } from './engine';
+import type { AIDecisionBrief } from '../../types/domain';
+import { Badge, Button, ErrorBanner, SkeletonLoader } from '../../components/ui/Primitives';
 
-export default function AIDecisionCentre() {
-  const [brief, setBrief] = useState(null);
+export default function DecisionIntelligenceView() {
+  const [brief, setBrief] = useState<AIDecisionBrief | null>(null);
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(true);
   const [asking, setAsking] = useState(false);
@@ -17,7 +19,7 @@ export default function AIDecisionCentre() {
       const res = await api.askAiDecision(q);
       setBrief(res);
     } catch (err) {
-      setError(err.message);
+      setError(err instanceof Error ? err.message : 'Failed to load AI decision brief');
     } finally {
       setLoading(false);
       setAsking(false);
@@ -28,37 +30,35 @@ export default function AIDecisionCentre() {
     load();
   }, []);
 
-  if (loading) return <LoadingState label="Synthesizing grounded AI decision brief..." />;
-  if (error) return <ErrorState message={error} onRetry={() => load()} />;
+  const parsedLines = useMemo(() => (brief ? parseNarrativeLines(brief.narrative) : []), [brief]);
+
+  if (loading) return <SkeletonLoader rows={6} label="Synthesizing grounded AI decision brief..." />;
+  if (error || !brief) return <ErrorBanner message={error || 'No brief available'} onRetry={() => load()} />;
 
   return (
     <div className="space-y-6">
       <section className="bg-surface-container border border-outline-variant rounded-md p-6 space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-[24px] text-secondary">neurology</span>
+            <span className="material-symbols-outlined text-[24px] text-secondary" aria-hidden="true">neurology</span>
             <div>
-              <h2 className="font-headline text-[18px] font-semibold text-on-surface">
-                Executive Supply Intelligence Brief
-              </h2>
-              <p className="font-body text-[12px] text-on-surface-variant">
-                Grounded strictly in deterministic backend calculations
-              </p>
+              <h2 className="font-headline text-[18px] font-semibold text-on-surface">Executive Supply Intelligence Brief</h2>
+              <p className="font-body text-[12px] text-on-surface-variant">Grounded strictly in deterministic backend calculations</p>
             </div>
           </div>
-          <Badge variant="success">Engine: {brief.source}</Badge>
+          <Badge variant="success" icon="verified">Engine: {brief.source}</Badge>
         </header>
 
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4 space-y-2 font-body text-[14px] leading-relaxed text-on-surface">
-          {brief.narrative.split('\n').map((line, i) => (
+          {parsedLines.map((segments, i) => (
             <p key={i}>
-              {line.split(/(\*\*.*?\*\*)/g).map((part, j) =>
-                part.startsWith('**') && part.endsWith('**') ? (
+              {segments.map((seg, j) =>
+                seg.bold ? (
                   <strong key={j} className="font-semibold text-primary">
-                    {part.slice(2, -2)}
+                    {seg.text}
                   </strong>
                 ) : (
-                  part
+                  <React.Fragment key={j}>{seg.text}</React.Fragment>
                 )
               )}
             </p>
@@ -74,6 +74,7 @@ export default function AIDecisionCentre() {
         >
           <input
             type="text"
+            aria-label="Ask AI Decision Engine"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about critical stockouts, transfers, or procurement priorities..."
@@ -93,7 +94,7 @@ export default function AIDecisionCentre() {
           <ul className="space-y-2 text-[13px] text-on-surface-variant">
             {brief.summary.top_critical_stockouts.map((line, i) => (
               <li key={i} className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-error shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-error shrink-0" aria-hidden="true" />
                 <span>{line}</span>
               </li>
             ))}
@@ -107,7 +108,7 @@ export default function AIDecisionCentre() {
           <ul className="space-y-2 text-[13px] text-on-surface-variant">
             {brief.summary.top_transfers.map((line, i) => (
               <li key={i} className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-secondary shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true" />
                 <span>{line}</span>
               </li>
             ))}

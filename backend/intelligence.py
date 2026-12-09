@@ -138,7 +138,7 @@ def compute_expiry_intelligence(
     alerts = []
 
     for r in rows:
-        exp_date = datetime.strptime(r["expiry_date"], "%Y-%m-%d").date()
+        exp_date = date.fromisoformat(r["expiry_date"])
         days_to_expiry = (exp_date - today).days
         if days_to_expiry > max_days:
             continue
@@ -208,7 +208,7 @@ def compute_redistribution_recommendations(
             adj_usage = max(0.1, round(r["daily_avg_usage"] * demand_multiplier, 2))
             safety_qty = int(math.ceil(adj_usage * r["safety_stock_days"]))
             days_cover = round(adj_qty / adj_usage, 1)
-            exp_days = (datetime.strptime(r["expiry_date"], "%Y-%m-%d").date() - today).days
+            exp_days = (date.fromisoformat(r["expiry_date"]) - today).days
 
             if adj_qty > safety_qty + int(adj_usage * 4):
                 surplus = adj_qty - safety_qty
@@ -278,8 +278,10 @@ def compute_procurement_recommendations(
     demand_multiplier: float = 1.0,
     inventory_multiplier: float = 1.0,
     lead_time_delta: int = 0,
+    rows: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
-    rows = _load_base_rows()
+    if rows is None:
+        rows = _load_base_rows()
     orders = []
     idx = 1
 
@@ -323,10 +325,11 @@ def compute_procurement_recommendations(
 
 
 def generate_ai_brief(question: Optional[str] = None) -> Dict[str, Any]:
-    stockouts = compute_stockout_predictions()
-    expiries = compute_expiry_intelligence(max_days=30)
-    transfers = compute_redistribution_recommendations()
-    procurements = compute_procurement_recommendations()
+    base_rows = _load_base_rows()
+    stockouts = compute_stockout_predictions(rows=base_rows)
+    expiries = compute_expiry_intelligence(max_days=30, rows=base_rows)
+    transfers = compute_redistribution_recommendations(rows=base_rows)
+    procurements = compute_procurement_recommendations(rows=base_rows)
 
     crit_stockouts = [s for s in stockouts if s["risk_level"] == "CRITICAL"]
     high_stockouts = [s for s in stockouts if s["risk_level"] == "HIGH"]

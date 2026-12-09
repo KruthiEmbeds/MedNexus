@@ -334,19 +334,23 @@ def ai_decision(req: AIDecisionRequest):
 
 @app.post("/api/simulation")
 def run_simulation(req: SimulationRequest):
+    base_rows = _load_base_rows()
     stockouts = compute_stockout_predictions(
         demand_multiplier=req.demand_multiplier,
         inventory_multiplier=req.inventory_multiplier,
         lead_time_delta=req.lead_time_delta,
+        rows=base_rows,
     )
     transfers = compute_redistribution_recommendations(
         demand_multiplier=req.demand_multiplier,
         inventory_multiplier=req.inventory_multiplier,
+        rows=base_rows,
     )
     procurements = compute_procurement_recommendations(
         demand_multiplier=req.demand_multiplier,
         inventory_multiplier=req.inventory_multiplier,
         lead_time_delta=req.lead_time_delta,
+        rows=base_rows,
     )
     return {
         "parameters": req.model_dump(),

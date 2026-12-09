@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
-import CommandCentre from './screens/CommandCentre';
-import FacilityNetwork from './screens/FacilityNetwork';
-import InventoryIntelligence from './screens/InventoryIntelligence';
-import StockoutPredictor from './screens/StockoutPredictor';
-import ExpiryIntelligence from './screens/ExpiryIntelligence';
-import SmartRedistribution from './screens/SmartRedistribution';
-import ProcurementIntelligence from './screens/ProcurementIntelligence';
-import AIDecisionCentre from './screens/AIDecisionCentre';
-import SimulationLab from './screens/SimulationLab';
+import { Suspense, lazy, useState } from 'react';
+import { ErrorBoundary, SkeletonLoader } from './components/ui/Primitives';
+
+const CommandCentreView = lazy(() => import('./features/command-centre/CommandCentreView'));
+const FacilityNetworkView = lazy(() => import('./features/facility-network/FacilityNetworkView'));
+const InventoryView = lazy(() => import('./features/inventory/InventoryView'));
+const StockoutView = lazy(() => import('./features/stockout-prediction/StockoutView'));
+const ExpiryView = lazy(() => import('./features/expiry-intelligence/ExpiryView'));
+const RedistributionView = lazy(() => import('./features/redistribution/RedistributionView'));
+const ProcurementView = lazy(() => import('./features/procurement/ProcurementView'));
+const DecisionIntelligenceView = lazy(() => import('./features/decision-intelligence/DecisionIntelligenceView'));
+const SimulationView = lazy(() => import('./features/simulation/SimulationView'));
 
 const NAV_ITEMS = [
   { id: 'command', label: 'Command Centre', icon: 'dashboard' },
@@ -19,10 +21,10 @@ const NAV_ITEMS = [
   { id: 'procurement', label: 'Procurement Intelligence', icon: 'shopping_cart' },
   { id: 'ai-decision', label: 'AI Decision Centre', icon: 'neurology' },
   { id: 'simulation', label: 'Simulation Lab', icon: 'science' },
-];
+] as const;
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('command');
+  const [activeTab, setActiveTab] = useState<string>('command');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeTab) || NAV_ITEMS[0];
@@ -30,38 +32,37 @@ export default function App() {
   const renderScreen = () => {
     switch (activeTab) {
       case 'command':
-        return <CommandCentre onNavigate={setActiveTab} />;
+        return <CommandCentreView onNavigate={setActiveTab} />;
       case 'facilities':
-        return <FacilityNetwork />;
+        return <FacilityNetworkView />;
       case 'inventory':
-        return <InventoryIntelligence />;
+        return <InventoryView />;
       case 'stockouts':
-        return <StockoutPredictor />;
+        return <StockoutView />;
       case 'expiry':
-        return <ExpiryIntelligence />;
+        return <ExpiryView />;
       case 'redistribution':
-        return <SmartRedistribution />;
+        return <RedistributionView />;
       case 'procurement':
-        return <ProcurementIntelligence />;
+        return <ProcurementView />;
       case 'ai-decision':
-        return <AIDecisionCentre />;
+        return <DecisionIntelligenceView />;
       case 'simulation':
-        return <SimulationLab />;
+        return <SimulationView />;
       default:
-        return <CommandCentre onNavigate={setActiveTab} />;
+        return <CommandCentreView onNavigate={setActiveTab} />;
     }
   };
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex">
-      {/* Persistent 240px Left Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-30 w-[240px] bg-surface-container-lowest border-r border-outline-variant flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="h-16 px-5 border-b border-outline-variant flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-secondary text-[26px]">hub</span>
+          <span className="material-symbols-outlined text-secondary text-[26px]" aria-hidden="true">hub</span>
           <div>
             <span className="font-headline text-[16px] font-bold tracking-tight text-on-surface block leading-none">
               MEDNEXUS
@@ -72,24 +73,25 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Primary">
           {NAV_ITEMS.map((item) => {
             const active = item.id === activeTab;
             return (
               <button
                 key={item.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => {
                   setActiveTab(item.id);
                   setMobileMenuOpen(false);
                 }}
-                aria-current={active ? 'page' : undefined}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded text-left font-label text-[13px] font-medium transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
                   active
                     ? 'bg-surface-container-high text-primary border border-outline-variant'
                     : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
                 }`}
               >
-                <span className={`material-symbols-outlined text-[19px] ${active ? 'text-primary' : 'text-on-surface-variant'}`}>
+                <span className={`material-symbols-outlined text-[19px] ${active ? 'text-primary' : 'text-on-surface-variant'}`} aria-hidden="true">
                   {item.icon}
                 </span>
                 <span>{item.label}</span>
@@ -100,40 +102,43 @@ export default function App() {
 
         <div className="p-4 border-t border-outline-variant text-[11px] text-on-surface-variant flex items-center justify-between">
           <span className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-secondary" />
+            <span className="w-2 h-2 rounded-full bg-secondary" aria-hidden="true" />
             Telemetry Live
           </span>
-          <span className="font-mono text-outline">v1.0</span>
+          <span className="font-mono text-outline">v2.0</span>
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* 64px Top Utility Bar */}
         <header className="h-16 px-6 bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-1.5 rounded bg-surface-container-high text-on-surface"
+              className="lg:hidden p-1.5 rounded bg-surface-container-high text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
               aria-label="Toggle navigation"
             >
-              <span className="material-symbols-outlined text-[20px]">menu</span>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
             </button>
-            <h1 className="font-headline text-[20px] font-semibold text-on-surface">
+            <h1 className="font-headline text-[clamp(1.125rem,1.5vw,1.25rem)] font-semibold text-on-surface">
               {currentNav.label}
             </h1>
           </div>
 
           <div className="flex items-center gap-3">
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-surface-container-high border border-outline-variant font-mono text-[11px] text-secondary">
-              <span className="w-1.5 h-1.5 rounded-full bg-secondary" />
+              <span className="w-1.5 h-1.5 rounded-full bg-secondary" aria-hidden="true" />
               18 Facilities Synced
             </span>
           </div>
         </header>
 
         <main className="flex-1 p-6 max-w-[1440px] w-full mx-auto">
-          {renderScreen()}
+          <ErrorBoundary>
+            <Suspense fallback={<SkeletonLoader rows={6} label={`Loading ${currentNav.label}...`} />}>
+              {renderScreen()}
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
     </div>

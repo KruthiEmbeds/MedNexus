@@ -102,6 +102,9 @@ def init_db() -> None:
             FOREIGN KEY (medicine_id) REFERENCES medicines(id),
             FOREIGN KEY (facility_id) REFERENCES facilities(id)
         );
+
+        CREATE INDEX IF NOT EXISTS idx_ib_facility_med ON inventory_batches(facility_id, medicine_id);
+        CREATE INDEX IF NOT EXISTS idx_ib_expiry ON inventory_batches(expiry_date);
         """
     )
     conn.commit()

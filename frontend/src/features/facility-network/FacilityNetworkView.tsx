@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { api } from '../api';
-import { Badge, ErrorState, LoadingState } from '../components/UI';
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '../../services/api';
+import type { Facility } from '../../types/domain';
+import { Badge, ErrorBanner, FilterPills, SkeletonLoader } from '../../components/ui/Primitives';
 
-export default function FacilityNetwork() {
-  const [facilities, setFacilities] = useState([]);
+export default function FacilityNetworkView() {
+  const [facilities, setFacilities] = useState<Facility[]>([]);
   const [region, setRegion] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -15,7 +16,7 @@ export default function FacilityNetwork() {
       const res = await api.getFacilities();
       setFacilities(res.facilities);
     } catch (err) {
-      setError(err.message);
+      setError(err instanceof Error ? err.message : 'Failed to load facilities');
     } finally {
       setLoading(false);
     }
@@ -25,31 +26,20 @@ export default function FacilityNetwork() {
     load();
   }, []);
 
-  if (loading) return <LoadingState label="Loading facility network..." />;
-  if (error) return <ErrorState message={error} onRetry={load} />;
+  const regions = useMemo(() => ['ALL', ...new Set(facilities.map((f) => f.region))], [facilities]);
+  const filtered = useMemo(
+    () => (region === 'ALL' ? facilities : facilities.filter((f) => f.region === region)),
+    [facilities, region]
+  );
 
-  const regions = ['ALL', ...new Set(facilities.map((f) => f.region))];
-  const filtered = region === 'ALL' ? facilities : facilities.filter((f) => f.region === region);
+  if (loading) return <SkeletonLoader rows={6} label="Loading facility network..." />;
+  if (error) return <ErrorBanner message={error} onRetry={load} />;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {regions.map((r) => (
-            <button
-              key={r}
-              onClick={() => setRegion(r)}
-              className={`px-3 py-1.5 rounded-sm font-label text-[12px] font-semibold transition-colors duration-state-change ${
-                region === r
-                  ? 'bg-primary-container text-on-primary-container'
-                  : 'bg-surface-container text-on-surface-variant border border-outline-variant hover:text-on-surface'
-              }`}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-        <span className="font-body text-[13px] text-on-surface-variant">
+        <FilterPills options={regions} value={region} onChange={setRegion} />
+        <span className="font-body text-[13px] text-on-surface-variant tabular-nums">
           Showing {filtered.length} of {facilities.length} facilities
         </span>
       </div>
@@ -64,7 +54,9 @@ export default function FacilityNetwork() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[12px] text-primary">{f.code}</span>
-                  <Badge variant={f.status === 'ONLINE' ? 'success' : 'warning'}>{f.status}</Badge>
+                  <Badge variant={f.status === 'ONLINE' ? 'success' : 'warning'} icon={f.status === 'ONLINE' ? 'check_circle' : 'warning'}>
+                    {f.status}
+                  </Badge>
                 </div>
                 <h3 className="font-title text-[16px] font-semibold text-on-surface mt-1">{f.name}</h3>
                 <p className="font-body text-[12px] text-on-surface-variant">
@@ -72,7 +64,9 @@ export default function FacilityNetwork() {
                 </p>
               </div>
               {f.critical_alerts > 0 && (
-                <Badge variant="error">{f.critical_alerts} Alerts</Badge>
+                <Badge variant="error" icon="error">
+                  {f.critical_alerts} Alerts
+                </Badge>
               )}
             </header>
 

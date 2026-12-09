@@ -1,0 +1,36 @@
+export const MEDNEXUS_TOKENS = {
+  colors: {
+    surface: '#0B1326',
+    surfaceLowest: '#060E20',
+    surfaceLow: '#131B2E',
+    surfaceDefault: '#171F33',
+    surfaceHigh: '#222A3D',
+    surfaceHighest: '#2D3449',
+    onSurface: '#DAE2FD',
+    onSurfaceVariant: '#C2C6D6',
+    outline: '#8C909F',
+    outlineVariant: '#424754',
+    primary: '#ADC6FF',
+    primaryContainer: '#4D8EFF',
+    secondary: '#4FDBC8',
+    secondaryContainer: '#04B4A2',
+    tertiary: '#FFB786',
+    tertiaryContainer: '#DF7412',
+    error: '#FFB4AB',
+    errorContainer: '#93000A',
+  },
+  typography: {
+    displayFluid: 'clamp(1.75rem, 2.2vw, 2.25rem)',
+    headlineFluid: 'clamp(1.125rem, 1.5vw, 1.5rem)',
+    tabularNums: 'tabular-nums',
+  },
+  spacing: {
+    baseUnitPx: 8,
+    sidebarWidthPx: 240,
+    topBarHeightPx: 64,
+  },
+  motion: {
+    stateChangeMs: 120,
+    surfaceEnterMs: 220,
+  },
+} as const;
