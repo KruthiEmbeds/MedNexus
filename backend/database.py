@@ -1,7 +1,12 @@
+import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "mednexus.db"
+DB_PATH = (
+    Path("/tmp/mednexus.db")
+    if os.environ.get("VERCEL")
+    else Path(__file__).parent / "mednexus.db"
+)
 
 
 def get_connection() -> sqlite3.Connection:
