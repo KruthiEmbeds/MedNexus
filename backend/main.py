@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from typing import Optional
 from fastapi import FastAPI, HTTPException
@@ -7,6 +8,7 @@ from pydantic import BaseModel, Field
 from database import get_connection, init_db
 from seed import seed_database
 from intelligence import (
+    _load_base_rows,
     compute_expiry_intelligence,
     compute_procurement_recommendations,
     compute_redistribution_recommendations,
@@ -14,6 +16,7 @@ from intelligence import (
     generate_ai_brief,
 )
 
+logger = logging.getLogger("mednexus")
 app = FastAPI(title="MEDNEXUS Intelligence API", version="1.0.0")
 
 app.add_middleware(
@@ -82,9 +85,10 @@ def get_dashboard():
     approved_transfers = conn.execute("SELECT COUNT(*) FROM redistribution_orders").fetchone()[0]
     conn.close()
 
-    stockouts = compute_stockout_predictions()
-    expiries = compute_expiry_intelligence(max_days=30)
-    transfers = compute_redistribution_recommendations()
+    base_rows = _load_base_rows()
+    stockouts = compute_stockout_predictions(rows=base_rows)
+    expiries = compute_expiry_intelligence(max_days=30, rows=base_rows)
+    transfers = compute_redistribution_recommendations(rows=base_rows)
 
     critical_alerts = [s for s in stockouts if s["risk_level"] in ("CRITICAL", "HIGH")]
     potential_wastage_usd = round(sum(e["potential_wastage_usd"] for e in expiries), 2)
@@ -257,9 +261,10 @@ def approve_redistribution(req: ApproveTransferRequest):
             (req.quantity, req.recipient_facility_id, req.medicine_id),
         )
         conn.commit()
-    except Exception as exc:
+    except Exception:
         conn.rollback()
-        raise HTTPException(status_code=400, detail=str(exc))
+        logger.exception("Failed to approve redistribution order %s", req.transfer_code)
+        raise HTTPException(status_code=400, detail="Unable to approve redistribution order.")
     finally:
         conn.close()
     return {"status": "approved", "transfer_code": req.transfer_code}
@@ -313,9 +318,10 @@ def create_procurement_order(req: CreatePORequest):
             (req.quantity, req.lead_time_days, req.facility_id, req.medicine_id),
         )
         conn.commit()
-    except Exception as exc:
+    except Exception:
         conn.rollback()
-        raise HTTPException(status_code=400, detail=str(exc))
+        logger.exception("Failed to create purchase order %s", req.po_code)
+        raise HTTPException(status_code=400, detail="Unable to create purchase order.")
     finally:
         conn.close()
     return {"status": "created", "po_code": req.po_code}

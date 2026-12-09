@@ -65,8 +65,10 @@ def compute_stockout_predictions(
     demand_multiplier: float = 1.0,
     inventory_multiplier: float = 1.0,
     lead_time_delta: int = 0,
+    rows: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
-    rows = _load_base_rows()
+    if rows is None:
+        rows = _load_base_rows()
     predictions = []
 
     for r in rows:
@@ -126,8 +128,12 @@ def compute_stockout_predictions(
     return predictions
 
 
-def compute_expiry_intelligence(max_days: int = 90) -> List[Dict[str, Any]]:
-    rows = _load_base_rows()
+def compute_expiry_intelligence(
+    max_days: int = 90,
+    rows: Optional[List[Dict[str, Any]]] = None,
+) -> List[Dict[str, Any]]:
+    if rows is None:
+        rows = _load_base_rows()
     today = date.today()
     alerts = []
 
@@ -180,8 +186,10 @@ def compute_expiry_intelligence(max_days: int = 90) -> List[Dict[str, Any]]:
 def compute_redistribution_recommendations(
     demand_multiplier: float = 1.0,
     inventory_multiplier: float = 1.0,
+    rows: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
-    rows = _load_base_rows()
+    if rows is None:
+        rows = _load_base_rows()
     today = date.today()
 
     by_med: Dict[int, List[Dict[str, Any]]] = {}

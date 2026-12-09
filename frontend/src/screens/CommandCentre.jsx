@@ -158,6 +158,7 @@ export default function CommandCentre({ onNavigate }) {
         </header>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
+            <caption className="sr-only">Near-expiry medicine batches within 30 days</caption>
             <thead className="bg-surface-container-low border-b border-outline-variant">
               <tr>
                 <th className="px-4 py-3 font-label text-[12px] text-on-surface-variant">Batch</th>

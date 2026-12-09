@@ -66,6 +66,7 @@ export default function SimulationLab() {
             </div>
             <input
               type="range"
+              aria-label="Demand Multiplier"
               min="0.5"
               max="2.5"
               step="0.1"
@@ -82,6 +83,7 @@ export default function SimulationLab() {
             </div>
             <input
               type="range"
+              aria-label="Inventory Multiplier"
               min="0.3"
               max="1.8"
               step="0.1"
@@ -100,6 +102,7 @@ export default function SimulationLab() {
             </div>
             <input
               type="range"
+              aria-label="Lead Time Delta"
               min="-3"
               max="10"
               step="1"

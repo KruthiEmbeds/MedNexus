@@ -1,9 +1,13 @@
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import database
+from fastapi import HTTPException
 from seed import seed_database
 from intelligence import (
     compute_expiry_intelligence,
@@ -17,8 +21,17 @@ from main import (
     SimulationRequest,
     ApproveTransferRequest,
     CreatePORequest,
-    run_simulation,
+    approve_redistribution,
+    create_procurement_order,
     get_dashboard,
+    get_expiry,
+    get_facilities,
+    get_inventory,
+    get_procurement,
+    get_redistribution,
+    get_stockouts,
+    health_check,
+    run_simulation,
 )
 from pydantic import ValidationError
 
@@ -104,6 +117,86 @@ class TestMedNexusIntelligence(unittest.TestCase):
         d = get_dashboard()
         self.assertEqual(d["kpis"]["total_facilities"], 18)
         self.assertEqual(d["kpis"]["total_medicines"], 14)
+
+    def test_redistribution_and_procurement_persistence_isolated_db(self):
+        orig_db = database.DB_PATH
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            tmp_path = Path(tmp.name)
+        try:
+            database.DB_PATH = tmp_path
+            seed_database(force=True)
+
+            # 1. Approve redistribution & verify persistence
+            res = approve_redistribution(
+                ApproveTransferRequest(
+                    transfer_code="TR-TEST-01",
+                    medicine_id=1,
+                    donor_facility_id=1,
+                    recipient_facility_id=2,
+                    quantity=15,
+                    distance_km=12.5,
+                    eta_hours=0.6,
+                )
+            )
+            self.assertEqual(res["status"], "approved")
+
+            # Duplicate transfer_code should fail safely without exposing SQLite internals
+            with self.assertRaises(HTTPException) as ctx:
+                approve_redistribution(
+                    ApproveTransferRequest(
+                        transfer_code="TR-TEST-01",
+                        medicine_id=1,
+                        donor_facility_id=1,
+                        recipient_facility_id=2,
+                        quantity=15,
+                        distance_km=12.5,
+                        eta_hours=0.6,
+                    )
+                )
+            self.assertEqual(ctx.exception.status_code, 400)
+            self.assertEqual(ctx.exception.detail, "Unable to approve redistribution order.")
+
+            # 2. Create PO & verify persistence
+            po_res = create_procurement_order(
+                CreatePORequest(
+                    po_code="PO-TEST-01",
+                    medicine_id=1,
+                    facility_id=2,
+                    quantity=50,
+                    total_cost_usd=1425.0,
+                    lead_time_days=7,
+                )
+            )
+            self.assertEqual(po_res["status"], "created")
+
+            # Duplicate po_code should fail safely
+            with self.assertRaises(HTTPException) as po_ctx:
+                create_procurement_order(
+                    CreatePORequest(
+                        po_code="PO-TEST-01",
+                        medicine_id=1,
+                        facility_id=2,
+                        quantity=50,
+                        total_cost_usd=1425.0,
+                        lead_time_days=7,
+                    )
+                )
+            self.assertEqual(po_ctx.exception.status_code, 400)
+            self.assertEqual(po_ctx.exception.detail, "Unable to create purchase order.")
+        finally:
+            database.DB_PATH = orig_db
+            if tmp_path.exists():
+                os.unlink(tmp_path)
+
+    def test_all_api_endpoints_and_filters(self):
+        self.assertEqual(health_check()["status"], "ok")
+        self.assertEqual(len(get_facilities()["facilities"]), 18)
+        self.assertGreater(len(get_inventory(search="Meropenem")["items"]), 0)
+        self.assertGreater(len(get_inventory(category="Antibiotic")["items"]), 0)
+        self.assertGreater(len(get_stockouts()["predictions"]), 200)
+        self.assertGreater(len(get_expiry(max_days=90)["alerts"]), 0)
+        self.assertGreater(len(get_redistribution()["recommendations"]), 0)
+        self.assertGreater(len(get_procurement()["recommendations"]), 0)
 
 
 if __name__ == "__main__":

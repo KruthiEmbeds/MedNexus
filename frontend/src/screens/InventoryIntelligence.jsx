@@ -37,6 +37,7 @@ export default function InventoryIntelligence() {
           </span>
           <input
             type="search"
+            aria-label="Search medicine, batch, or facility"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && load(search, category)}
@@ -69,6 +70,7 @@ export default function InventoryIntelligence() {
         <div className="bg-surface-container border border-outline-variant rounded-md overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
+              <caption className="sr-only">Medicine batch inventory across network facilities</caption>
               <thead className="bg-surface-container-low border-b border-outline-variant">
                 <tr>
                   <th className="px-4 py-3 font-label text-[12px] text-on-surface-variant">Medicine ID</th>

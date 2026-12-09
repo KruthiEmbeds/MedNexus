@@ -62,6 +62,7 @@ export default function StockoutPredictor() {
       <div className="bg-surface-container border border-outline-variant rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
+            <caption className="sr-only">Stockout predictions and days remaining by facility and medicine</caption>
             <thead className="bg-surface-container-low border-b border-outline-variant">
               <tr>
                 <th className="px-4 py-3 font-label text-[12px] text-on-surface-variant">Risk</th>
