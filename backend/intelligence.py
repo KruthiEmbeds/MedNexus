@@ -1,6 +1,6 @@
 import math
 import os
-from datetime import date, datetime
+from datetime import date
 from typing import Any, Dict, List, Optional
 from database import get_connection
 

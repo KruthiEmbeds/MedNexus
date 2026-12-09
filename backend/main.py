@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -65,27 +65,24 @@ class CreatePORequest(BaseModel):
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok", "service": "MEDNEXUS API", "timestamp": datetime.utcnow().isoformat()}
+    return {"status": "ok", "service": "MEDNEXUS API", "timestamp": datetime.now(timezone.utc).isoformat()}
 
 
 @app.get("/api/dashboard")
 def get_dashboard():
     conn = get_connection()
-    total_facilities = conn.execute("SELECT COUNT(*) FROM facilities").fetchone()[0]
-    online_facilities = conn.execute("SELECT COUNT(*) FROM facilities WHERE status = 'ONLINE'").fetchone()[0]
+    fac_row = conn.execute(
+        "SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'ONLINE' THEN 1 ELSE 0 END) AS online FROM facilities"
+    ).fetchone()
+    total_facilities = fac_row[0]
+    online_facilities = fac_row[1] or 0
     total_medicines = conn.execute("SELECT COUNT(*) FROM medicines").fetchone()[0]
-    inv_value = conn.execute(
-        """
-        SELECT COALESCE(SUM(ib.quantity * m.unit_cost_usd), 0)
-        FROM inventory_batches ib
-        JOIN medicines m ON ib.medicine_id = m.id
-        """
-    ).fetchone()[0]
-    total_units = conn.execute("SELECT COALESCE(SUM(quantity), 0) FROM inventory_batches").fetchone()[0]
     approved_transfers = conn.execute("SELECT COUNT(*) FROM redistribution_orders").fetchone()[0]
     conn.close()
 
     base_rows = _load_base_rows()
+    total_units = sum(r["quantity"] for r in base_rows)
+    inv_value = sum(r["quantity"] * r["unit_cost_usd"] for r in base_rows)
     stockouts = compute_stockout_predictions(rows=base_rows)
     expiries = compute_expiry_intelligence(max_days=30, rows=base_rows)
     transfers = compute_redistribution_recommendations(rows=base_rows)
@@ -241,7 +238,7 @@ def approve_redistribution(req: ApproveTransferRequest):
                 req.quantity,
                 req.distance_km,
                 req.eta_hours,
-                datetime.utcnow().isoformat(),
+                datetime.now(timezone.utc).isoformat(),
             ),
         )
         conn.execute(
@@ -306,7 +303,7 @@ def create_procurement_order(req: CreatePORequest):
                 req.quantity,
                 req.total_cost_usd,
                 req.lead_time_days,
-                datetime.utcnow().isoformat(),
+                datetime.now(timezone.utc).isoformat(),
             ),
         )
         conn.execute(

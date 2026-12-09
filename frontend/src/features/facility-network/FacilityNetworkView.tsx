@@ -39,7 +39,7 @@ export default function FacilityNetworkView() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <FilterPills options={regions} value={region} onChange={setRegion} />
-        <span className="font-body text-[13px] text-on-surface-variant tabular-nums">
+        <span aria-live="polite" className="font-body text-[13px] text-on-surface-variant tabular-nums">
           Showing {filtered.length} of {facilities.length} facilities
         </span>
       </div>

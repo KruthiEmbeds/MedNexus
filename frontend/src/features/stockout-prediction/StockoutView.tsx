@@ -110,7 +110,7 @@ export default function StockoutView() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <FilterPills options={RISK_OPTIONS} value={riskFilter} onChange={setRiskFilter} />
-        <span className="font-body text-[13px] text-on-surface-variant tabular-nums">
+        <span aria-live="polite" className="font-body text-[13px] text-on-surface-variant tabular-nums">
           {filtered.length} facility-medicine forecasts
         </span>
       </div>

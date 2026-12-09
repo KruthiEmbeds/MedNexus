@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import database
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from seed import seed_database
 from intelligence import (
     compute_expiry_intelligence,
@@ -18,6 +19,7 @@ from intelligence import (
     haversine_km,
 )
 from main import (
+    app,
     SimulationRequest,
     ApproveTransferRequest,
     CreatePORequest,
@@ -197,6 +199,46 @@ class TestMedNexusIntelligence(unittest.TestCase):
         self.assertGreater(len(get_expiry(max_days=90)["alerts"]), 0)
         self.assertGreater(len(get_redistribution()["recommendations"]), 0)
         self.assertGreater(len(get_procurement()["recommendations"]), 0)
+
+    def test_http_integration_with_testclient_and_isolated_db(self):
+        orig_db = database.DB_PATH
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            tmp_path = Path(tmp.name)
+        try:
+            database.DB_PATH = tmp_path
+            seed_database(force=True)
+            client = TestClient(app)
+
+            for path in ["/api/health", "/api/dashboard", "/api/facilities", "/api/inventory", "/api/stockouts", "/api/expiry", "/api/redistribution", "/api/procurement"]:
+                resp = client.get(path)
+                self.assertEqual(resp.status_code, 200, f"GET {path} failed")
+
+            # Invalid body -> 422 Unprocessable Entity
+            bad_sim = client.post("/api/simulation", json={"demand_multiplier": -2.0})
+            self.assertEqual(bad_sim.status_code, 422)
+
+            # Valid approval & persistence across requests
+            recs = client.get("/api/redistribution").json()["recommendations"]
+            tr = recs[0]
+            app_resp = client.post(
+                "/api/redistribution/approve",
+                json={
+                    "transfer_code": tr["transfer_code"],
+                    "medicine_id": tr["medicine_id"],
+                    "donor_facility_id": tr["donor_facility_id"],
+                    "recipient_facility_id": tr["recipient_facility_id"],
+                    "quantity": tr["recommended_qty"],
+                    "distance_km": tr["distance_km"],
+                    "eta_hours": tr["eta_hours"],
+                },
+            )
+            self.assertEqual(app_resp.status_code, 200)
+            history = client.get("/api/redistribution").json()["approved_orders"]
+            self.assertTrue(any(o["transfer_code"] == tr["transfer_code"] for o in history))
+        finally:
+            database.DB_PATH = orig_db
+            if tmp_path.exists():
+                os.unlink(tmp_path)
 
 
 if __name__ == "__main__":
